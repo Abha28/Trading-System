@@ -1,0 +1,7 @@
+pandas>=2.0
+numpy>=1.24
+yfinance>=0.2.40
+jsonschema>=4.0
+# Groq is called through its OpenAI-compatible endpoint using the openai SDK.
+# Only required when GROQ_API_KEY is set (or --provider groq is used).
+openai>=1.30 ; python_version >= "3.9"

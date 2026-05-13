@@ -1,0 +1,1 @@
+Trade QQQ on a 20-day breakout: buy when price breaks above the 20-day high, and use a 5% trailing stop to ride the move. Nothing fancy, just a simple momentum rule.

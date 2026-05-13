@@ -1,0 +1,1 @@
+Buy SPY when the 50-day SMA crosses above the 200-day SMA (golden cross). Sell when the 50-day crosses back below the 200-day. This is a classic trend-following setup.
