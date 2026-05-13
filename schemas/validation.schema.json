@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local/schemas/validation.schema.json",
+  "title": "ValidationReport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "passed", "n_checks", "n_failures", "checks"],
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0.0"},
+    "passed": {"type": "boolean"},
+    "n_checks": {"type": "integer", "minimum": 1},
+    "n_failures": {"type": "integer", "minimum": 0},
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "status"],
+        "properties": {
+          "name": {"type": "string"},
+          "status": {"type": "string", "enum": ["pass", "fail"]},
+          "error": {"type": "string"},
+          "detail": {"type": "string"}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local/schemas/critique.schema.json",
+  "title": "CritiquesMap",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "strategies"],
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0.0"},
+    "strategies": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/critique"}
+    }
+  },
+  "$defs": {
+    "critique": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["critique_version", "summary", "findings", "recommendations"],
+      "properties": {
+        "critique_version": {"type": "string"},
+        "summary": {"type": "string", "minLength": 1},
+        "findings": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["severity", "category", "finding", "implication", "suggested_action"],
+            "properties": {
+              "severity": {"type": "string", "enum": ["low", "medium", "high"]},
+              "category": {"type": "string"},
+              "finding": {"type": "string"},
+              "implication": {"type": "string"},
+              "suggested_action": {"type": "string"}
+            }
+          }
+        },
+        "recommendations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string"}
+        }
+      }
+    }
+  }
+}

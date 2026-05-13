@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local/schemas/ledger.schema.json",
+  "title": "LedgerManifest",
+  "description": "Per-strategy ledger manifest. Actual ledger data lives in sibling CSVs (signals.csv, positions.csv, equity.csv, trades.csv) referenced by hash.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "strategy_id", "n_bars", "n_trades",
+    "final_equity", "signals_sha256", "positions_sha256",
+    "equity_sha256", "trades_sha256"
+  ],
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0.0"},
+    "strategy_id": {"type": "string"},
+    "n_bars": {"type": "integer", "minimum": 1},
+    "n_trades": {"type": "integer", "minimum": 0},
+    "final_equity": {"type": "number"},
+    "signals_sha256":   {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "positions_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "equity_sha256":    {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "trades_sha256":    {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

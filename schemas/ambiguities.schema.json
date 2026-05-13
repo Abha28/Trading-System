@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local/schemas/ambiguities.schema.json",
+  "title": "AmbiguityList",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "source_text_sha256", "ambiguities"],
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0.0"},
+    "source_text_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "ambiguities": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "quote", "issue", "assumption"],
+        "properties": {
+          "id": {"type": "string"},
+          "quote": {"type": "string", "minLength": 1},
+          "issue": {"type": "string", "minLength": 1},
+          "assumption": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

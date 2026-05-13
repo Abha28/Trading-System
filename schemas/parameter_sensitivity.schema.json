@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local/schemas/parameter_sensitivity.schema.json",
+  "title": "ParameterSensitivityReport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "strategies"],
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0.0"},
+    "strategies": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sweeps", "summary"],
+        "properties": {
+          "sweeps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["rule_index", "rule_type", "field", "base_value",
+                           "perturbation_pct", "perturbed_value",
+                           "total_return", "sharpe", "max_drawdown", "n_trades"],
+              "properties": {
+                "rule_index": {"type": "integer"},
+                "rule_type": {"type": "string"},
+                "field": {"type": "string"},
+                "base_value": {"type": ["number", "integer"]},
+                "perturbation_pct": {"type": "number"},
+                "perturbed_value": {"type": ["number", "integer"]},
+                "total_return": {"type": ["number", "string"]},
+                "sharpe": {"type": ["number", "string"]},
+                "max_drawdown": {"type": ["number", "string"]},
+                "n_trades": {"type": "integer"}
+              }
+            }
+          },
+          "summary": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["n_sweeps", "return_range", "sharpe_range"],
+            "properties": {
+              "n_sweeps": {"type": "integer"},
+              "return_range": {"type": "array", "items": {"type": ["number", "string"]}, "minItems": 2, "maxItems": 2},
+              "sharpe_range": {"type": "array", "items": {"type": ["number", "string"]}, "minItems": 2, "maxItems": 2}
+            }
+          }
+        }
+      }
+    }
+  }
+}

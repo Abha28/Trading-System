@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local/schemas/metrics.schema.json",
+  "title": "MetricsMap",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "strategies"],
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0.0"},
+    "strategies": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/metrics_entry"}
+    }
+  },
+  "$defs": {
+    "metrics_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total_return","cagr","annualised_volatility",
+        "sharpe_ratio","sortino_ratio","max_drawdown",
+        "max_drawdown_duration_bars","calmar_ratio","exposure",
+        "n_bars","n_trades","win_rate","profit_factor",
+        "avg_trade_return","avg_bars_held","initial_equity",
+        "final_equity","risk_free_annual"
+      ],
+      "properties": {
+        "total_return": {"type": ["number", "string"]},
+        "cagr": {"type": ["number", "string"]},
+        "annualised_volatility": {"type": ["number", "string"]},
+        "sharpe_ratio": {"type": ["number", "string"]},
+        "sortino_ratio": {"type": ["number", "string"]},
+        "max_drawdown": {"type": ["number", "string"]},
+        "max_drawdown_duration_bars": {"type": "integer"},
+        "calmar_ratio": {"type": ["number", "string"]},
+        "exposure": {"type": ["number", "string"]},
+        "n_bars": {"type": "integer", "minimum": 1},
+        "n_trades": {"type": "integer", "minimum": 0},
+        "win_rate": {"type": ["number", "string"]},
+        "profit_factor": {"type": ["number", "string"]},
+        "avg_trade_return": {"type": ["number", "string"]},
+        "avg_bars_held": {"type": ["number", "string"]},
+        "initial_equity": {"type": "number"},
+        "final_equity": {"type": "number"},
+        "risk_free_annual": {"type": "number"},
+        "benchmark": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["beta", "alpha_annual", "benchmark_total_return", "excess_vs_benchmark"],
+          "properties": {
+            "beta": {"type": ["number", "string"]},
+            "alpha_annual": {"type": ["number", "string"]},
+            "benchmark_total_return": {"type": ["number", "string"]},
+            "excess_vs_benchmark": {"type": ["number", "string"]}
+          }
+        }
+      }
+    }
+  }
+}

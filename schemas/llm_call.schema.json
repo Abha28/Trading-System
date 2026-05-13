@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local/schemas/llm_call.schema.json",
+  "title": "LLMCallLog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "calls"],
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0.0"},
+    "calls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ts", "stage", "provider", "model",
+                     "system_sha256", "user_sha256", "response_sha256",
+                     "response_valid_json", "response_valid_schema"],
+        "properties": {
+          "ts": {"type": "string"},
+          "stage": {"type": "string"},
+          "strategy_id": {"type": ["string", "null"]},
+          "provider": {"type": "string"},
+          "model": {"type": "string"},
+          "system_sha256":  {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "user_sha256":    {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "response_sha256":{"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "response_valid_json":   {"type": "boolean"},
+          "response_valid_schema": {"type": "boolean"},
+          "latency_ms": {"type": ["number", "null"]},
+          "raw_path":   {"type": ["string", "null"]},
+          "attempt":    {"type": "integer", "minimum": 1}
+        }
+      }
+    }
+  }
+}

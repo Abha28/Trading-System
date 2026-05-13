@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local/schemas/walk_forward.schema.json",
+  "title": "WalkForwardReport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "strategies"],
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0.0"},
+    "strategies": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["method", "n_folds", "folds", "aggregate"],
+        "properties": {
+          "method": {"type": "string", "enum": ["expanding_window"]},
+          "n_folds": {"type": "integer", "minimum": 1},
+          "folds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["fold", "train_start", "train_end", "test_start", "test_end",
+                           "test_total_return", "test_sharpe", "test_max_drawdown", "test_n_trades"],
+              "properties": {
+                "fold": {"type": "integer", "minimum": 1},
+                "train_start": {"type": "string"},
+                "train_end": {"type": "string"},
+                "test_start": {"type": "string"},
+                "test_end": {"type": "string"},
+                "test_total_return": {"type": ["number", "string"]},
+                "test_sharpe": {"type": ["number", "string"]},
+                "test_max_drawdown": {"type": ["number", "string"]},
+                "test_n_trades": {"type": "integer"}
+              }
+            }
+          },
+          "aggregate": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["mean_test_return", "mean_test_sharpe", "worst_fold_drawdown"],
+            "properties": {
+              "mean_test_return": {"type": ["number", "string"]},
+              "mean_test_sharpe": {"type": ["number", "string"]},
+              "worst_fold_drawdown": {"type": ["number", "string"]}
+            }
+          }
+        }
+      }
+    }
+  }
+}

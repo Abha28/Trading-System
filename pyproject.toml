@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "strategy-pipeline"
+version = "0.1.0"
+description = "Staged AI + deterministic trading strategy evaluation pipeline."
+requires-python = ">=3.10"
+dependencies = [
+    "pandas>=2.0",
+    "numpy>=1.24",
+    "yfinance>=0.2.40",
+    "jsonschema>=4.0",
+    "openai>=1.30",
+]
+
+[project.scripts]
+pipeline = "pipeline.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["pipeline*", "engine*", "llm*", "reporting*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "unit: fast, isolated tests",
+    "integration: end-to-end tests",
+    "static: architectural invariants",
+]

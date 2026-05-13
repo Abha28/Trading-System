@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local/schemas/run_manifest.schema.json",
+  "title": "RunManifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "timestamp_utc", "llm_provider", "llm_model",
+               "stages_completed", "artifact_hashes", "config_snapshot"],
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0.0"},
+    "timestamp_utc": {"type": "string"},
+    "llm_provider": {"type": "string"},
+    "llm_model": {"type": "string"},
+    "stages_completed": {
+      "type": "array",
+      "items": {"type": "string"},
+      "minItems": 12, "maxItems": 12
+    },
+    "artifact_hashes": {
+      "type": "object",
+      "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+    },
+    "config_snapshot": {"type": "object"},
+    "per_strategy": {"type": "object"}
+  }
+}

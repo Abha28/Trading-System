@@ -1,171 +1,146 @@
-# Deterministic Trading Strategy Research Pipeline
+# Staged AI + Deterministic Trading Strategy Evaluator
 
-Convert informal retail trading descriptions into formal JSON specs,
-deterministic backtests, performance metrics, and LLM robustness critiques —
-with strict separation between LLM reasoning and numerical computation.
+A 12-stage pipeline that turns informal retail trading descriptions into
+formal JSON specs, deterministic backtests, metrics, LLM robustness
+critiques, and evaluator-friendly reports — with a **hard mechanical
+boundary** between LLM reasoning and numerical computation.
 
-## Architecture
-
-```
-informal.txt
-     │
-     ▼  Stage 1  ── LLM (formalize) ─────────────────────────────
- spec.json + ambiguities.json  (≥3 ambiguities, schema-validated)
-     │
-     ▼  Stage 2  ── deterministic (yfinance, cached) ────────────
- prices.csv  (+ benchmark.csv)
-     │
-     ▼  Stage 3  ── deterministic (pure numpy/pandas) ───────────
- signals.csv, positions.csv, equity.csv, trades.csv
-     │
-     ▼  Stage 4  ── deterministic (no LLM) ──────────────────────
- metrics.json
-     │
-     ▼  Stage 5  ── LLM (critique) ──────────────────────────────
- critique.json  (schema-validated; LLM never touches numbers)
-     │
-     ▼  Stage 6  ── deterministic (cross-stage invariants) ──────
- validation.json + run_manifest.json
-```
-
-**Hard rules enforced in code:**
-- LLM output is always JSON, schema-validated, and rejected on mismatch.
-- Numerical metrics are computed only in `src/metrics.py`; critique stage
-  reads them but cannot modify them.
-- `spec.description` is forcibly replaced with the verbatim source text at
-  the end of Stage 1 (preserves original wording regardless of LLM).
-- Every ambiguity quote must be a substring of the source text; ≥ 3 required.
-- Validation stage recomputes metrics from `equity.csv` and compares against
-  `metrics.json` to guarantee reproducibility.
-
-## Install
+## How to evaluate
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+copy .env.example .env       # paste GROQ_API_KEY if you want real LLM
+python -m pipeline all       # runs stages 1..12
 ```
 
-## Configure the LLM (Groq)
+Then read:
+- `artifacts/validation.json` — 0 failures expected.
+- `artifacts/comparative_brief.md` — headline comparison across strategies.
+- `artifacts/reports/<sid>.md` — per-strategy deep dive.
+- `artifacts/run_manifest.json` — hash graph + provenance.
 
-Copy the template and paste your Groq API key:
+Offline, deterministic run (no network, no API key):
 
 ```powershell
-copy .env.example .env
-notepad .env    # set GROQ_API_KEY=...
+python -m pipeline --provider heuristic all
 ```
 
-`.env` is gitignored and auto-loaded by `run_pipeline.py` (no `python-dotenv`
-dependency required). Existing environment variables are NOT overwritten, so
-exporting `GROQ_API_KEY` in your shell also works.
+## Architecture (12 stages)
 
-Get a key at <https://console.groq.com/keys>.
+| # | Stage | Module | Kind |
+|---|---|---|---|
+| 1 | STRATEGIES_LOADED             | `pipeline/stages/s01_load_strategies.py` | det |
+| 2 | DATA_FETCHED_OR_SIMULATED     | `pipeline/stages/s02_fetch_data.py`      | det |
+| 3 | STRATEGIES_FORMALISED         | `pipeline/stages/s03_formalise.py`       | **LLM** |
+| 4 | SPECS_VALIDATED               | `pipeline/stages/s04_validate_specs.py`  | det |
+| 5 | BACKTESTS_EXECUTED            | `pipeline/stages/s05_backtest.py`        | det |
+| 6 | LEDGERS_WRITTEN               | `pipeline/stages/s06_write_ledgers.py`   | det |
+| 7 | METRICS_COMPUTED              | `pipeline/stages/s07_metrics.py`         | det |
+| 8 | STRATEGIES_CRITIQUED          | `pipeline/stages/s08_critique.py`        | **LLM** |
+| 9 | OPTIONAL_ROBUSTNESS_TESTS_COMPLETE | `pipeline/stages/s09_robustness.py` | det |
+| 10 | REPORT_GENERATED             | `pipeline/stages/s10_report.py`          | det |
+| 11 | VALIDATION_COMPLETE          | `pipeline/stages/s11_validate.py`        | det |
+| 12 | RESULTS_FINALISED            | `pipeline/stages/s12_finalise.py`        | det |
 
-## Run
+```
+strategies/*.txt
+      │
+      ▼  [01]        -> artifacts/strategies.json
+      ▼  [02]        -> artifacts/data_manifest.json + ledgers/<sid>/prices.csv
+      ▼  [03 LLM]    -> artifacts/specs/<sid>.json + specs/<sid>.ambiguities.json
+      ▼  [04]
+      ▼  [05]
+      ▼  [06]        -> artifacts/ledgers/<sid>/{signals,positions,equity,trades}.csv
+      ▼  [07]        -> artifacts/metrics.json
+      ▼  [08 LLM]    -> artifacts/critiques.json
+      ▼  [09]        -> artifacts/walk_forward.json,
+                           parameter_sensitivity.json,
+                           adversarial_scenarios.json
+      ▼  [10]        -> artifacts/comparative_brief.md + reports/<sid>.md
+      ▼  [11]        -> artifacts/validation.json
+      ▼  [12]        -> artifacts/run_manifest.json
 
-```powershell
-# Single strategy, auto-select LLM provider (Groq if GROQ_API_KEY is set,
-# otherwise deterministic heuristic):
-python run_pipeline.py --input strategies/sma_crossover.txt
-
-# All bundled strategies:
-python run_pipeline.py --input strategies --all
-
-# Force the real LLM (fails if GROQ_API_KEY missing):
-python run_pipeline.py --input strategies/sma_crossover.txt --provider groq
-
-# Force deterministic offline mode:
-python run_pipeline.py --input strategies/rsi_mean_reversion.txt --provider heuristic
+ ambient:            artifacts/llm_calls.json (append-only audit)
+                     artifacts/state/<sid>.json (FSM)
 ```
 
-Artifacts are written to `artifacts/<strategy_id>/`.
+## Hard rules (enforced in tests/static)
+
+- `engine/*` **may not** import from `llm.*`, `pipeline.*`, or `reporting.*`.
+- `llm/*` **may not** import from `engine.backtest`, `engine.metrics`,
+  `engine.robustness`, `engine.data`.
+- `reporting/*` **may not** import from `llm.*`.
+- Every LLM call is logged to `artifacts/llm_calls.json`. Only stages
+  `s03_formalise` and `s08_critique` may appear there. This is asserted in
+  `tests/integration/test_pipeline_offline.py`.
+- Schema gates at both stage-write time and again in Stage 11 (cross-stage).
+- Metrics are **recomputed** from `equity.csv` in Stage 11 and compared to
+  `metrics.json` with `atol=1e-8` — any mismatch is a hard failure.
+
+## Repository tree
+
+```
+engine/            # deterministic math (io, indicators, backtest, metrics, robustness, validation)
+llm/               # LLM reasoning + call_log + prompts (no math)
+pipeline/          # 12 stages + state FSM + CLI + runner
+reporting/         # markdown generators (read-only over artifacts/)
+schemas/           # JSON schemas (single source of truth)
+configs/           # committed defaults
+strategies/        # input .txt files (immutable)
+artifacts/         # generated outputs (gitignored)
+data_cache/        # price cache (gitignored)
+tests/             # unit / integration / static
+scripts/           # evaluator-facing helpers
+```
 
 ## LLM providers
 
-- `--provider auto` (default): Groq if `GROQ_API_KEY` is set, else heuristic.
-- `--provider groq`: requires `GROQ_API_KEY`. Uses `llama-3.3-70b-versatile`
-  by default (override via `GROQ_MODEL`). Called via Groq's OpenAI-compatible
-  endpoint using the `openai` SDK with `base_url=https://api.groq.com/openai/v1`.
-  `temperature=0`, `seed=0` (best-effort), `response_format=json_object`.
-- `--provider heuristic`: deterministic rule-based formalizer/critic. Labelled
-  `heuristic-v1` in all artifacts. No network, fully reproducible.
+- `auto` (default): Groq if `GROQ_API_KEY` is set, else heuristic.
+- `groq`: real LLM via Groq's OpenAI-compatible API
+  (model: `llama-3.3-70b-versatile`, override via `GROQ_MODEL`).
+- `heuristic`: deterministic rule-based stand-in (`heuristic-v1`).
 
-### Environment variables
+Env vars (in `.env` or shell):
 
-| Variable | Required | Default | Purpose |
-|---|---|---|---|
-| `GROQ_API_KEY`  | yes (for `groq` / `auto` with key) | — | Your Groq API key. |
-| `GROQ_MODEL`    | no  | `llama-3.3-70b-versatile` | Override the Groq model. |
-| `GROQ_BASE_URL` | no  | `https://api.groq.com/openai/v1` | Override endpoint. |
+| Variable | Default | Purpose |
+|---|---|---|
+| `GROQ_API_KEY`     | —  | Required for Groq. |
+| `GROQ_MODEL`       | `llama-3.3-70b-versatile` | Override model. |
+| `GROQ_BASE_URL`    | `https://api.groq.com/openai/v1` | Endpoint. |
+| `PIPELINE_PROVIDER`| —  | Overrides `configs/pipeline.json`. |
+| `PIPELINE_RISK_FREE` | `0.0` | Annual risk-free for Sharpe/Sortino. |
+
+## CLI
+
+```powershell
+python -m pipeline all                 # stages 1..12
+python -m pipeline stage 7             # stages 1..7
+python -m pipeline check               # stage 11 only
+python -m pipeline show-graph          # stage -> artifact DAG
+python -m pipeline clean               # remove artifacts/ and data_cache/
+```
 
 ## Tests
 
 ```powershell
-pip install pytest
 pytest -q
 ```
 
-Test suite includes:
-- Metrics correctness + determinism.
-- Backtest correctness, lookahead check, stop-loss behaviour, determinism.
-- Formalize schema + ambiguity quote checks.
-- End-to-end pipeline smoke test with synthetic data (no network) that
-  asserts two independent runs produce byte-identical artifacts.
+Covers:
 
-## Supported rule types
-
-| type              | fields                              |
-|-------------------|-------------------------------------|
-| sma_crossover     | fast, slow, direction               |
-| ema_crossover     | fast, slow, direction               |
-| rsi_threshold     | period, threshold, direction        |
-| price_breakout    | lookback, direction                 |
-| stop_loss         | pct                                 |
-| take_profit       | pct                                 |
-| trailing_stop     | pct                                 |
-| time_exit         | bars                                |
-
-Entries combine with `entry_logic` ∈ {all, any}; exits likewise. Stop/take/trailing/time are path-dependent and evaluated inside the simulation loop.
-
-## Execution model (explicit)
-
-- Signals evaluated on `close` of bar `t`.
-- Entries/exits execute at `open` of bar `t+1`.
-- Path-dependent exits use `close_t` (conservative; no intrabar assumption).
-- Costs: `commission_bps + slippage_bps` applied per fill on notional.
-- Sizing: `fixed_fraction` of current equity at entry; shares fixed until exit.
+- **static**: layer boundary AST scan (`engine/` cannot import `llm/`).
+- **unit**: metrics correctness + determinism, backtest lookahead + stop-loss,
+  indicators, schema validation, heuristic, robustness, state machine.
+- **integration**: full 12-stage pipeline on synthetic data with heuristic
+  LLM; asserts every required artifact exists, `validation.json.passed`,
+  byte-identical artifacts across two runs, and that only `s03_formalise`
+  and `s08_critique` appear in `llm_calls.json`.
 
 ## Determinism
 
-- yfinance data cached to `data_cache/` keyed on `(ticker, start, end)` and
-  re-read from disk for a canonical representation before being written to
-  `artifacts/.../prices.csv`.
-- All JSON written sorted, 2-space indented, with a trailing newline.
-- No RNG in backtest/metrics.
-- Validation stage recomputes metrics and diffs against stored JSON.
-- Running the pipeline twice must produce identical file hashes (excluding
-  the timestamp field inside `run_manifest.json`).
-
-## Repository layout
-
+```powershell
+python scripts/check_determinism.py --provider heuristic
 ```
-src/
-  schema.py              # JSON schema + validators (strategy, ambiguity)
-  io_utils.py            # safe JSON IO, hashing
-  llm.py                 # LLMClient (OpenAI + Heuristic)
-  formalize.py           # Stage 1
-  formalize_heuristic.py # deterministic formalizer used by HeuristicClient
-  data.py                # Stage 2 (yfinance cache)
-  indicators.py          # SMA, EMA, RSI(Wilder), Donchian
-  backtest.py            # Stage 3 (engine)
-  metrics.py             # Stage 4 (pure numpy/pandas metrics)
-  critique.py            # Stage 5 (LLM critique + schema)
-  critique_heuristic.py  # deterministic critic
-  validate.py            # Stage 6 (cross-stage invariants)
-  pipeline.py            # orchestrator
-run_pipeline.py          # CLI
-strategies/              # sample informal .txt strategies
-tests/                   # pytest suite
-artifacts/               # generated (gitignored)
-data_cache/              # generated (gitignored)
-```
+
+Runs the pipeline twice, hashes every artifact, and fails if any non-timestamp
+artifact differs.

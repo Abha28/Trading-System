@@ -1,0 +1,7 @@
+{
+  "risk_free_annual": 0.0,
+  "robustness_enabled": true,
+  "walk_forward_folds": 4,
+  "sensitivity_perturbations": [-0.25, -0.10, 0.10, 0.25],
+  "provider": "auto"
+}

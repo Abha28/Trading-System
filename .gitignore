@@ -10,3 +10,7 @@ data_cache/
 .pytest_cache/
 .idea/
 .vscode/
+# build artifacts
+*.egg-info/
+build/
+dist/
